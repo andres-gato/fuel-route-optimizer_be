@@ -4,6 +4,7 @@ __pycache__/
 *.sqlite3
 .env
 db.sqlite3
+data/geocode_cache.json
 *.log
 .idea/
 .vscode/
