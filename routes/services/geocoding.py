@@ -25,13 +25,34 @@ class GeocodingService:
 
     def _load_cache(self) -> dict:
         if not self.cache_path.exists():
-            return {"city": {}, "address": {}}
+            return {"city": {}, "address": {}, "location": {}}
         with self.cache_path.open(encoding="utf-8") as handle:
             data = json.load(handle)
         return {
             "city": data.get("city", {}),
             "address": data.get("address", {}),
+            "location": data.get("location", {}),
         }
+
+    def geocode_location(self, location: str) -> Coordinates | None:
+        """Geocode a user-facing location such as 'Los Angeles, CA'."""
+        cache_key = location.strip().lower()
+        cached = self._cache["location"].get(cache_key)
+        if cached:
+            return Coordinates(cached["lat"], cached["lng"])
+
+        if not settings.ORS_API_KEY:
+            return None
+
+        query = location if "usa" in location.lower() else f"{location}, USA"
+        coords = self._geocode_with_ors(query)
+        if coords:
+            self._cache["location"][cache_key] = {
+                "lat": coords.latitude,
+                "lng": coords.longitude,
+            }
+            self._sleep()
+        return coords
 
     def save_cache(self):
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
